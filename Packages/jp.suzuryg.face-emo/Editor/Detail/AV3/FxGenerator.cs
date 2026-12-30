@@ -1116,6 +1116,13 @@ namespace Suzuryg.FaceEmo.Detail.AV3
                     return string.Empty;
                 }
 
+                // A variant can replace an inherited root with a nested prefab of the same name.
+                // Stop at the variant that added this root.
+                if (PrefabUtility.IsAddedGameObjectOverride(found.gameObject))
+                {
+                    return parentPath;
+                }
+
                 if (PrefabUtility.IsPartOfAnyPrefab(found.gameObject.transform.parent.gameObject))
                 {
                     var deeperParentPath = GetParentPrefabPathOfMARootObject(found.gameObject);
