@@ -144,6 +144,47 @@ namespace Suzuryg.FaceEmo.Detail.AV3
             GameObject.DestroyImmediate(emoteLocker);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ReplacedMARootBelongsToVariant(bool inheritReplacement)
+        {
+            var folderGuid = AssetDatabase.CreateFolder("Assets", "FaceEmoTest_" + System.Guid.NewGuid().ToString("N"));
+            var folder = AssetDatabase.GUIDToAssetPath(folderGuid);
+            var variantPath = folder + "/Variant.prefab";
+            var rootPath = folder + "/" + AV3Constants.MARootObjectName + ".prefab";
+            GameObject avatar = null;
+            GameObject replacement = null;
+            try
+            {
+                avatar = InstantiatePrefabAtPath(PrefabTestDirPath + "/original_prefab.prefab");
+                GameObject.DestroyImmediate(avatar.transform.Find(AV3Constants.MARootObjectName).gameObject);
+
+                replacement = new GameObject(AV3Constants.MARootObjectName);
+                PrefabUtility.SaveAsPrefabAssetAndConnect(replacement, rootPath, InteractionMode.AutomatedAction);
+                replacement.transform.SetParent(avatar.transform, false);
+                PrefabUtility.SaveAsPrefabAsset(avatar, variantPath);
+                GameObject.DestroyImmediate(avatar);
+
+                avatar = InstantiatePrefabAtPath(variantPath);
+                if (inheritReplacement)
+                {
+                    var childPath = folder + "/Child.prefab";
+                    PrefabUtility.SaveAsPrefabAsset(avatar, childPath);
+                    GameObject.DestroyImmediate(avatar);
+                    avatar = InstantiatePrefabAtPath(childPath);
+                }
+
+                _av3Setting.TargetAvatar = avatar.GetComponent<VRCAvatarDescriptor>();
+                CollectionAssert.AreEqual(new[] { variantPath }, _fxGenerator.GetParentPrefabPathOfMARootObjects());
+            }
+            finally
+            {
+                if (replacement != null) GameObject.DestroyImmediate(replacement);
+                if (avatar != null) GameObject.DestroyImmediate(avatar);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
         [Test]
         public void GetParentPrefabPaths()
         {
